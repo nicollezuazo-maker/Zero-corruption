@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Zero Corruption</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Fuente bonita -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Poppins',sans-serif}
+    body{background:#fff;color:#b91c1c}
+    h1,h2,h3{margin-bottom:12px}
+    .center{text-align:center}
+    .container{max-width:900px;margin:auto;padding:20px}
+    input,select,textarea,button{
+      width:100%;padding:10px;margin:6px 0;
+      border:1px solid #ddd;border-radius:8px;font-size:15px
+    }
+    button{cursor:pointer;background:#b91c1c;color:#fff;font-weight:600}
+    button:hover{opacity:0.9}
+    .card{background:#fff;border:1px solid #eee;border-radius:12px;
+      padding:18px;margin:14px 0;box-shadow:0 4px 10px rgba(0,0,0,0.05)}
+    .search{padding:12px;font-size:16px;border-radius:8px;border:1px solid #ccc;width:100%}
+    .list button{background:#fff;color:#b91c1c;border:1px solid #b91c1c}
+    .list button:hover{background:#fee2e2}
+    .hidden{display:none}
+    /* sección denunciar */
+    .denunciar{background:#fff;color:#1d4ed8}
+    .denunciar button{background:#1d4ed8;color:#fff}
+    .topbar{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+    .image-container{text-align:center;margin-bottom:20px}
+    .image-container img{max-width:280px;border-radius:10px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Pantalla de login -->
+    <section id="login">
+      <h1 class="center">Zero Corruption</h1>
+      <div class="image-container">
+        <img src="https://cdn.pixabay.com/photo/2017/01/31/20/13/no-2029422_1280.png" alt="Corrupción">
+      </div>
+      <div class="card">
+        <h2>Iniciar sesión</h2>
+        <form id="loginForm">
+          <input type="text" id="name" placeholder="Nombre completo" required>
+          <input type="email" id="email" placeholder="Correo Gmail" required>
+          <input type="text" id="dni" placeholder="DNI" required>
+          <input type="password" id="password" placeholder="Contraseña" required>
+          <select id="role" required>
+            <option value="">Selecciona rol</option>
+            <option value="ciudadano">Ciudadano</option>
+            <option value="oficial">Oficial</option>
+          </select>
+          <button type="submit">Entrar</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Pantalla principal -->
+    <section id="main" class="hidden">
+      <div class="topbar">
+        <input type="text" id="search" class="search" placeholder="Buscar oficiales...">
+      </div>
+
+      <h2>Lista de Oficiales PNP - Ica (Tránsito)</h2>
+      <div class="list" id="officerList"></div>
+
+      <h2>Oficiales del mes!</h2>
+      <div class="card" id="officerMonth">
+        <p>Aquí se mostrarán los oficiales sin denuncias.</p>
+      </div>
+    </section>
+
+    <!-- Perfil oficial -->
+    <section id="profile" class="hidden">
+      <div class="card">
+        <h2 id="officerName"></h2>
+        <h3>Denuncias:</h3>
+        <ul id="denuncias"></ul>
+        <button onclick="showDenunciaForm()">Denunciar</button>
+      </div>
+    </section>
+
+    <!-- Formulario denuncia -->
+    <section id="denunciaForm" class="hidden denunciar card">
+      <h2>Registrar denuncia</h2>
+      <textarea id="caso" rows="2" placeholder="Título de tu caso"></textarea>
+      <textarea id="descripcion" rows="4" placeholder="¿Qué ocurrió?"></textarea>
+      <input type="text" id="evidencia" placeholder="Evidencia (ej. link o descripción)">
+      <button onclick="guardarDenuncia()">Enviar denuncia</button>
+    </section>
+  </div>
+
+  <script>
+    const loginSection=document.getElementById('login');
+    const mainSection=document.getElementById('main');
+    const profileSection=document.getElementById('profile');
+    const denunciaSection=document.getElementById('denunciaForm');
+    const officerList=document.getElementById('officerList');
+    const officerName=document.getElementById('officerName');
+    const denunciasUl=document.getElementById('denuncias');
+    const officerMonth=document.getElementById('officerMonth');
+
+    const oficiales=[
+      {id:1,nombre:'Capitán Juan Pérez',denuncias:[]},
+      {id:2,nombre:'Teniente María Gómez',denuncias:[]},
+      {id:3,nombre:'Suboficial Pedro López',denuncias:[]},
+      {id:4,nombre:'Alférez Lucía Torres',denuncias:[]}
+    ];
+    let oficialActual=null;
+
+    // login
+    document.getElementById('loginForm').addEventListener('submit',e=>{
+      e.preventDefault();
+      loginSection.classList.add('hidden');
+      mainSection.classList.remove('hidden');
+      renderOficiales();
+      renderOficialesMes();
+    });
+
+    // render oficiales
+    function renderOficiales(list=oficiales){
+      officerList.innerHTML='';
+      list.forEach(o=>{
+        const btn=document.createElement('button');
+        btn.textContent=o.nombre;
+        btn.onclick=()=>openProfile(o.id);
+        officerList.appendChild(btn);
+      });
+    }
+
+    // buscar
+    document.getElementById('search').addEventListener('input',e=>{
+      const q=e.target.value.toLowerCase();
+      const filtered=oficiales.filter(o=>o.nombre.toLowerCase().includes(q));
+      renderOficiales(filtered);
+    });
+
+    function openProfile(id){
+      oficialActual=oficiales.find(o=>o.id===id);
+      officerName.textContent=oficialActual.nombre;
+      denunciasUl.innerHTML= oficialActual.denuncias.length?oficialActual.denuncias.map(d=>`<li>${d}</li>`).join(''):'<li>No hay denuncias</li>';
+      mainSection.classList.add('hidden');
+      profileSection.classList.remove('hidden');
+    }
+
+    function showDenunciaForm(){
+      denunciaSection.classList.remove('hidden');
+    }
+
+    function guardarDenuncia(){
+      const caso=document.getElementById('caso').value.trim();
+      const desc=document.getElementById('descripcion').value.trim();
+      if(!caso||!desc){alert('Completa los campos');return}
+      oficialActual.denuncias.push(`${caso}: ${desc}`);
+      alert('Denuncia registrada');
+      document.getElementById('caso').value='';
+      document.getElementById('descripcion').value='';
+      document.getElementById('evidencia').value='';
+      denunciaSection.classList.add('hidden');
+      openProfile(oficialActual.id);
+      renderOficialesMes();
+    }
+
+    function renderOficialesMes(){
+      const limpios=oficiales.filter(o=>o.denuncias.length===0);
+      officerMonth.innerHTML=limpios.length?limpios.map(o=>`<p>⭐ ${o.nombre}</p>`).join(''):'<p>No hay oficiales destacados este mes.</p>';
+    }
+  </script>
+</body>
+</html>
